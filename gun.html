@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#7a1a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Light Gun · Tumbleweed Gulch</title>
+<meta name="claude:search" content="The phone light gun for the Tumbleweed Gulch Shooting Gallery. Join the TV with a code, point your phone at the screen to aim, and press the big trigger to fire.">
+<style>
+@font-face{font-family:Rye;src:url(fonts/Rye-Regular.ttf) format("truetype");font-display:block}
+/* VOICE: carnival barker, big and simple for kids
+   IDEA: the gun is the booth's red counter panel with one huge brass trigger
+   PICTURE: the trigger itself, filling the screen
+   COLOUR and TYPE: barn red, gold, turquoise, cream; Rye lettering
+   LAYOUT: one column; one job per screen */
+:root{--red:#b3140c;--deep:#5c1208;--gold:#ffb21c;--paper:#f6e6c2;--ink:#2a1206;--turq:#0d8c8f;--pc:#ffb21c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7a1a0c;color:var(--paper);font:16px/1.4 Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{background:repeating-linear-gradient(90deg,#8e1f0f 0 46px,#7a1a0c 46px 50px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.scr.on{display:flex}
+h1{font-family:Rye,serif;font-weight:400;font-size:30px;line-height:1.1;margin:0;color:var(--gold);text-shadow:0 3px 0 var(--ink);text-wrap:balance}
+p{margin:0;max-width:32ch;font-size:17px;text-shadow:0 1px 2px #0008}
+.logo{width:min(80vw,360px);height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+button{font:inherit;font-family:Rye,serif;font-size:22px;min-height:56px;padding:10px 26px;border:3px solid var(--ink);border-radius:12px;color:#fff6dc;background:linear-gradient(#e0a020,#a86a08);box-shadow:0 5px 0 var(--ink),inset 0 2px 0 #ffe08a;text-shadow:1px 1px 0 #0008;cursor:pointer}
+button.alt{background:linear-gradient(#139fa2,#08686b);box-shadow:0 5px 0 var(--ink),inset 0 2px 0 #6fe3df}
+button.sm{font-size:15px;min-height:44px;padding:6px 14px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input{font:inherit;font-family:Rye,serif;font-size:40px;width:6ch;text-align:center;letter-spacing:8px;text-transform:uppercase;padding:6px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}
+.err{color:#ffd0b8;min-height:1.4em;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:Rye,serif;font-size:20px;padding:6px 14px;border-radius:30px;background:var(--ink);color:var(--pc);border:3px solid var(--pc)}
+.badge i{width:16px;height:16px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc)}
+.aimdemo{width:min(70vw,280px);height:auto;aspect-ratio:1;position:relative}
+.aimdemo svg{width:100%;height:100%}
+</style>
+</head>
+<body>
+
+<section class="scr on" id="sJoin">
+  <img class="logo" src="art/title_logo.webp" alt="Tumbleweed Gulch Shooting Gallery">
+  <h1>Grab a light gun</h1>
+  <p>Type the 4-letter code shown on the TV.</p>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="TV code">
+  <button id="joinBtn">Join</button>
+  <div class="err" id="joinErr"></div>
+</section>
+
+<section class="scr" id="sWait">
+  <h1 id="waitTitle">Connecting to the booth…</h1>
+  <p id="waitText">Make sure the game is open on the TV.</p>
+  <button class="sm alt" id="waitBack">Use a different code</button>
+</section>
+
+<section class="scr" id="sSetup">
+  <span class="badge" id="badge1"><i></i><span class="pname">Player 1</span></span>
+  <h1>You're in!</h1>
+  <p>Your phone is the gun. Tap below so it can feel where you're pointing.</p>
+  <button id="enable">Turn on aiming</button>
+  <div class="err" id="setupErr"></div>
+</section>
+
+<section class="scr" id="sCenter">
+  <span class="badge"><i></i><span class="pname">Player 1</span></span>
+  <div class="aimdemo" aria-hidden="true">
+    <svg viewBox="0 0 200 200"><rect x="20" y="26" width="160" height="96" rx="8" fill="#2a1206" stroke="#ffb21c" stroke-width="4"/>
+      <circle cx="100" cy="74" r="14" fill="none" stroke="#ffb21c" stroke-width="4"/><path d="M100 54v40M80 74h40" stroke="#ffb21c" stroke-width="4"/>
+      <rect x="82" y="138" width="36" height="56" rx="7" fill="#f6e6c2" stroke="#2a1206" stroke-width="4" transform="rotate(-8 100 166)"/>
+      <path d="M100 136 L100 98" stroke="#fff6dc" stroke-width="3" stroke-dasharray="5 5"/></svg>
+  </div>
+  <h1>Aim at the middle</h1>
+  <p>Hold your phone like a gun with the top pointing at the <b>middle of the TV</b>, then tap Center.</p>
+  <button id="centerBtn">Center</button>
+</section>
+
+<section class="scr" id="sGun" style="justify-content:space-between">
+  <style>
+    #sGun{padding-top:calc(12px + env(safe-area-inset-top))}
+    .top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .stat{font-family:Rye,serif;font-size:26px;color:#fff6dc;text-shadow:0 2px 0 var(--ink)}
+    .stat small{display:block;font-size:12px;color:var(--gold);letter-spacing:1px}
+    #trigger{position:relative;width:min(78vw,52vh,360px);aspect-ratio:1;border-radius:50%;border:6px solid var(--ink);background:radial-gradient(circle at 38% 30%,#ff7a5c,#d52a1a 45%,#8c0f08 80%);box-shadow:0 12px 0 var(--ink),inset 0 -10px 30px rgba(0,0,0,.35),0 0 0 14px #e0a020,0 0 0 18px var(--ink);display:grid;place-items:center;font-family:Rye,serif;font-size:30px;color:#fff6dc;text-shadow:0 3px 0 var(--ink);cursor:pointer;transition:transform .05s}
+    #trigger.down{transform:translateY(8px) scale(.97);box-shadow:0 4px 0 var(--ink),inset 0 -10px 30px rgba(0,0,0,.45),0 0 0 14px #e0a020,0 0 0 18px var(--ink)}
+    #trigger svg{position:absolute;inset:18%;width:64%;height:64%;opacity:.35}
+    .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+    .sens{font-family:Rye,serif;font-size:14px;color:var(--paper)}
+    #fb{position:absolute;left:0;right:0;top:28%;font-family:Rye,serif;font-size:34px;color:var(--gold);text-shadow:0 3px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s}
+    #fb.show{opacity:1}
+    #pad{display:none;width:100%;flex:1;max-height:42vh;border:3px dashed rgba(246,230,194,.6);border-radius:16px;place-items:center;color:rgba(246,230,194,.85);font-size:15px}
+    .touchpad #pad{display:grid}.touchpad #trigger{width:min(46vw,30vh,220px);font-size:22px}
+    #overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:rgba(60,12,4,.92);z-index:3}
+    #overlay.on{display:flex}
+    #overlay .pbtn{background:none;border:0;box-shadow:none;padding:0;width:min(80vw,360px)}
+    #overlay .pbtn img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 0 rgba(0,0,0,.4))}
+  </style>
+  <div class="top">
+    <span class="badge"><i></i><span class="pname">P1</span></span>
+    <div class="stat" aria-live="polite"><small>SCORE</small><span id="gScore">0</span></div>
+    <div class="stat"><small>TIME</small><span id="gTime">60</span></div>
+  </div>
+  <div id="pad">Touchpad: slide here to aim</div>
+  <div id="fb"></div>
+  <div id="trigger" role="button" aria-label="Fire">
+    <svg viewBox="0 0 100 100"><path d="M50 4l13 30 32 3-24 21 7 32-28-16-28 16 7-32L5 37l32-3z" fill="#ffe08a"/></svg>FIRE</div>
+  <div class="tools">
+    <button class="sm alt" id="recenter">Re-center</button>
+    <button class="sm" id="sDown" aria-label="Less sensitive">−</button><span class="sens">Aim speed <b id="sVal">5</b></span><button class="sm" id="sUp" aria-label="More sensitive">+</button>
+  </div>
+  <div id="overlay">
+    <h1 id="oTitle">Ready?</h1>
+    <p id="oText">Press Play to start the round on the TV.</p>
+    <button class="pbtn" id="startBtn" aria-label="Play"><img id="startImg" src="art/button_play.webp" alt=""></button>
+    <div id="iniBox" style="display:none;flex-direction:column;align-items:center;gap:10px">
+      <p>Put your initials on the Top Scores board:</p>
+      <input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials">
+      <button id="iniBtn">Post score</button>
+    </div>
+  </div>
+</section>
+
+<script src="lib/supabase.js"></script>
+<script src="net.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const COLORS = ['#ffb21c', '#2fd4d0'];
+const params = new URLSearchParams(location.search);
+let id = null; try { id = sessionStorage.getItem('tg_gun_id'); } catch (e) {}
+if (!id) { id = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('tg_gun_id', id); } catch (e) {} }
+let room = TGNet.cleanCode(params.get('r')), link = null, slot = -1, live = false, helloT = null;
+let tv = {s: 'title', left: 60, score: 0, ask: false};
+let aimOn = false, touchpad = false, a0 = null, b0 = null, curA = 0, curB = 0, ax = 0, ay = 0, lastSend = 0, lastX = 9, lastY = 9;
+let sens = 5; try { sens = +localStorage.getItem('tg_sens') || 5; } catch (e) {}
+$('sVal').textContent = sens;
+
+function show(sid) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === sid); }
+function send(m) { if (link) link.send({...m, id}); }
+
+/* ---- join ---- */
+function join(code) {
+  room = TGNet.cleanCode(code);
+  if (room.length !== 4) { $('joinErr').textContent = 'The code is 4 letters, like DUCK.'; return; }
+  history.replaceState(null, '', '?r=' + room + (TGNet.isLocal() ? '&local' : ''));
+  show('sWait'); $('waitTitle').textContent = 'Connecting to the booth…'; $('waitText').textContent = 'Room ' + room + '. Make sure the game is open on the TV.';
+  if (link) link.close();
+  link = TGNet.open(room, onMsg, st => { live = st === 'live'; if (live) hello(); });
+  clearInterval(helloT); helloT = setInterval(() => { if (slot < 0 && live) hello(); }, 1500);
+  setTimeout(() => { if (slot < 0) $('waitText').textContent = 'Still looking for room ' + room + '. Check the code on the TV, and that the TV page is open.'; }, 6000);
+}
+function hello() { send({t: 'hello'}); }
+$('joinBtn').onclick = () => join($('code').value);
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') join($('code').value); });
+$('code').addEventListener('input', e => { e.target.value = TGNet.cleanCode(e.target.value); $('joinErr').textContent = ''; });
+$('waitBack').onclick = () => { if (link) link.close(); link = null; slot = -1; show('sJoin'); $('code').value = ''; $('code').focus(); };
+
+function onMsg(m) {
+  if (!m || (m.id && m.id !== id && m.t !== 'state')) return;
+  if (m.t === 'slot') {
+    if (m.p < 0) { show('sWait'); $('waitTitle').textContent = 'Both guns are taken'; $('waitText').textContent = 'Two players are already playing. Wait for a spot to open.'; return; }
+    const first = slot < 0; slot = m.p;
+    document.documentElement.style.setProperty('--pc', COLORS[slot]);
+    document.querySelectorAll('.pname').forEach((el, i) => el.textContent = (el.closest('.top') ? 'P' : 'Player ') + (slot + 1));
+    if (first) show(aimOn ? 'sGun' : 'sSetup');
+    syncOverlay();
+  } else if (m.t === 'state') {
+    const me = (m.pl || []).find(p => p.id === id);
+    tv = {s: m.s, left: m.left, score: me ? me.score : 0, ask: !!(m.ask || []).includes(id), win: m.win};
+    if (slot >= 0 && !me) { slot = -1; hello(); }
+    $('gScore').textContent = tv.score; $('gTime').textContent = Math.ceil(tv.left);
+    syncOverlay();
+  } else if (m.t === 'fx') {
+    feedback(m.s, m.bad);
+  }
+}
+
+/* ---- motion aiming ---- */
+function onTilt(e) {
+  if (e.alpha == null || e.beta == null) return;
+  aimOn = true; curA = e.alpha; curB = e.beta;
+  if (a0 == null) return;
+  const span = 26 - sens * 2.2; // degrees from center to the edge of the TV
+  let dA = a0 - curA; if (dA > 180) dA -= 360; if (dA < -180) dA += 360;
+  const nx = Math.max(-1, Math.min(1, dA / span));
+  const ny = Math.max(-1, Math.min(1, -(curB - b0) / (span * .5625)));
+  ax += (nx - ax) * .55; ay += (ny - ay) * .55;
+  pushAim();
+}
+function pushAim(force) {
+  const now = performance.now();
+  if (!force && now - lastSend < 40) return;
+  if (!force && Math.abs(ax - lastX) < .002 && Math.abs(ay - lastY) < .002 && now - lastSend < 1000) return;
+  lastSend = now; lastX = ax; lastY = ay;
+  send({t: 'aim', x: +ax.toFixed(4), y: +ay.toFixed(4)});
+}
+setInterval(() => { if (slot >= 0) pushAim(true); }, 1000);
+
+$('enable').onclick = async () => {
+  audio(); wake();
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw new Error('denied'); } } catch (e) {
+    $('setupErr').textContent = 'Motion access was turned off, so you’ll aim with a touchpad instead. To use tilt aiming, close Safari and reopen the link.'; }
+  window.addEventListener('deviceorientation', onTilt);
+  setTimeout(() => {
+    if (!aimOn) { touchpad = true; document.body.classList.add('touchpad'); show('sGun'); syncOverlay(); }
+    else show('sCenter');
+  }, 900);
+};
+$('centerBtn').onclick = () => { a0 = curA; b0 = curB; ax = 0; ay = 0; pushAim(true); show('sGun'); syncOverlay(); tone(880, .08); };
+$('recenter').onclick = () => { if (touchpad) { ax = 0; ay = 0; pushAim(true); } else show('sCenter'); };
+function setSens(v) { sens = Math.max(1, Math.min(9, v)); $('sVal').textContent = sens; try { localStorage.setItem('tg_sens', sens); } catch (e) {} }
+$('sDown').onclick = () => setSens(sens - 1); $('sUp').onclick = () => setSens(sens + 1);
+
+/* touchpad fallback: slide to move the sight */
+let padLast = null;
+$('pad').addEventListener('pointerdown', e => { padLast = {x: e.clientX, y: e.clientY}; $('pad').setPointerCapture(e.pointerId); });
+$('pad').addEventListener('pointermove', e => { if (!padLast) return; const k = .0016 * (sens + 2);
+  ax = Math.max(-1, Math.min(1, ax + (e.clientX - padLast.x) * k)); ay = Math.max(-1, Math.min(1, ay + (e.clientY - padLast.y) * k * 1.6)); padLast = {x: e.clientX, y: e.clientY}; pushAim(); });
+$('pad').addEventListener('pointerup', () => padLast = null);
+
+/* ---- trigger ---- */
+const trig = $('trigger');
+trig.addEventListener('pointerdown', e => { e.preventDefault(); trig.classList.add('down'); fire(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => trig.addEventListener(ev, () => trig.classList.remove('down')));
+function fire() {
+  audio(); send({t: 'fire', x: +ax.toFixed(4), y: +ay.toFixed(4)});
+  try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  tone(160, .06, 'triangle'); noise(.05);
+}
+let fbT = null;
+function feedback(s, bad) { const el = $('fb'); el.textContent = s; el.style.color = bad ? '#ff8a7a' : 'var(--gold)'; el.classList.add('show');
+  clearTimeout(fbT); fbT = setTimeout(() => el.classList.remove('show'), 700);
+  try { navigator.vibrate && navigator.vibrate(bad ? [60, 40, 60] : [15, 30, 40]); } catch (e) {} }
+
+/* ---- start / again / initials ---- */
+function syncOverlay() {
+  if (slot < 0 || !document.getElementById('sGun').classList.contains('on')) return;
+  const o = $('overlay'), playing = tv.s === 'play';
+  o.classList.toggle('on', !playing);
+  if (playing) return;
+  const over = tv.s === 'over' || tv.s === 'results';
+  $('oTitle').textContent = over ? (tv.win === id ? 'You win! ' : 'Round over! ') + tv.score + ' points' : 'Ready, partner?';
+  $('oText').textContent = over ? 'Press Again for another round.' : 'Press Play to start a 60-second round on the TV.';
+  $('startImg').src = over ? 'art/button_again.webp' : 'art/button_play.webp';
+  $('iniBox').style.display = over && tv.ask ? 'flex' : 'none';
+  $('startBtn').style.display = tv.s === 'over' ? 'none' : '';
+}
+$('startBtn').onclick = () => { audio(); send({t: 'start'}); tone(660, .1); };
+$('ini').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); });
+$('iniBtn').onclick = () => { const n = $('ini').value || '???'; try { localStorage.setItem('tg_ini', n); } catch (e) {} send({t: 'ini', n}); $('iniBox').style.display = 'none'; };
+try { $('ini').value = localStorage.getItem('tg_ini') || ''; } catch (e) {}
+
+/* ---- small sounds + keep the screen awake ---- */
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function tone(f, d, type = 'sine') { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .5, t + d); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); }
+function noise(d) { if (!AC) return; const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = .25; s.buffer = b; s.connect(g).connect(AC.destination); s.start(); }
+let lock = null;
+async function wake() { try { if ('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && aimOn) wake(); if (!document.hidden && room && link) hello(); });
+
+if (room.length === 4) join(room); else setTimeout(() => $('code').focus(), 100);
+}
+</script>
+</body>
+</html>

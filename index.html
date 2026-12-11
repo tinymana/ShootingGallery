@@ -64,6 +64,19 @@ input{font:inherit;font-family:Rye,serif;font-size:28px;width:5.2ch;text-align:c
 #load i{display:block;width:220px;height:12px;margin:12px auto 0;border:2px solid var(--paper);border-radius:8px;overflow:hidden}#load i b{display:block;height:100%;width:0;background:var(--gold)}
 .row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;align-items:center}
 .hide{display:none!important}
+.tgrid{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3cqw,40px);width:100%}
+.tgrid .title{width:min(60cqw,820px)}
+.joincard{width:clamp(190px,27cqw,360px);background:var(--paper);border:3px solid var(--wood);border-radius:14px;box-shadow:0 0 0 5px #8a4a1a,0 0 0 8px var(--wood),0 14px 30px rgba(0,0,0,.55);padding:clamp(8px,1.6cqw,18px);text-align:center;display:grid;gap:clamp(4px,1cqh,10px);justify-items:center}
+.joincard h3{font-family:Rye,serif;font-weight:400;margin:0;color:var(--red);font-size:clamp(15px,2.3cqw,30px);line-height:1.05}
+.joincard canvas{width:clamp(110px,15cqw,210px);height:auto;aspect-ratio:1;image-rendering:pixelated;background:#fff;border:3px solid var(--ink);border-radius:8px;cursor:default}
+.joincard .code{font-family:Rye,serif;font-size:clamp(26px,4.4cqw,58px);letter-spacing:.18em;color:var(--ink);line-height:1}
+.joincard .url{font-size:clamp(10px,1.1cqw,14px);color:#6b4a2a;overflow-wrap:anywhere}
+.slots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.slots span{font-family:Rye,serif;font-size:clamp(11px,1.3cqw,16px);padding:3px 10px;border-radius:20px;border:2px dashed #b08a5a;color:#9a7a50}
+.slots span.on{border:2px solid var(--ink);color:var(--ink);background:var(--c)}
+.netst{font-size:clamp(10px,1.1cqw,13px);color:#6b4a2a}
+#phonehint{font-family:Rye,serif;color:#fff6dc;text-shadow:0 2px 0 var(--ink);font-size:clamp(14px,2cqw,22px)}
+@media (max-width:700px){.joincard{display:none}.tgrid .title{width:96%}}
 #hud{position:absolute;bottom:1.5%;left:1.2%;display:flex;gap:6px}
 #hud button{min-height:36px;min-width:40px}
 #rot{display:none;position:fixed;inset:auto 0 12px 0;text-align:center;color:var(--paper);font-family:Rye,serif;font-size:15px}
@@ -75,10 +88,11 @@ input{font:inherit;font-family:Rye,serif;font-size:28px;width:5.2ch;text-align:c
   <div id="load">Painting the booth…<i><b id="bar"></b></i></div>
   <div id="hud" class="hide"><button class="small" id="mute" aria-label="Sound on or off">🔊</button><button class="small" id="quit" aria-label="End round">✕</button></div>
 
-  <div class="screen" id="title"><div class="title">
+  <div class="screen" id="title"><div class="tgrid"><div class="title">
     <img class="logo" src="art/title_logo.webp" alt="Tumbleweed Gulch Shooting Gallery">
     <div class="strip">Step right up! <b>60 seconds</b> on the clock. Tap anything in the booth to pop it.
       Bandits are <b>50</b>, the golden horseshoe is <b>300</b>, and <b>don't hit the sheriff's cat!</b> Hit things in a row to multiply your points. Secrets hide in the bell, lanterns, moon and more.</div>
+    <div id="phonehint" class="hide">Press Play on your phone to start!</div>
     <div class="btns">
       <button class="imgbtn" id="play" aria-label="Play"><img src="art/button_play.webp" alt=""></button>
       <button class="imgbtn" id="toBoard" aria-label="Leaderboard"><img src="art/button_leaderboard.webp" alt=""></button>
@@ -86,13 +100,22 @@ input{font:inherit;font-family:Rye,serif;font-size:28px;width:5.2ch;text-align:c
     <div class="row"><button class="small" id="aimBtn">📱 Light-gun aim: Off</button></div>
     <div class="note" id="aimNote">Light-gun aim: tilt your phone to move the sight, tap anywhere to fire.</div>
     <div class="row"><claude-share></claude-share><claude-people></claude-people></div>
-  </div></div>
+  </div>
+  <div class="joincard" aria-label="Join with a phone">
+    <h3>Grab a light gun!</h3>
+    <canvas id="qr" width="232" height="232" aria-label="QR code to join"></canvas>
+    <div class="url">Scan with your phone camera, or open <b id="gunUrl">the gun page</b> and type</div>
+    <div class="code" id="roomCode">····</div>
+    <div class="slots"><span id="slot0" style="--c:#ffb21c">P1 open</span><span id="slot1" style="--c:#2fd4d0">P2 open</span></div>
+    <div class="netst" id="netSt">Connecting…</div>
+  </div></div></div>
 
   <div class="screen" id="results"><div class="poster">
     <h2 id="rTitle">Time's up!</h2>
     <div class="big" id="rScore">0</div>
     <div class="stars" id="rStars"></div>
-    <div class="stats"><div><b id="rHits">0</b>hits</div><div><b id="rAcc">0%</b>aim</div><div><b id="rStreak">0</b>best streak</div><div><b id="rSecrets">0/8</b>gags found</div></div>
+    <div class="stats" id="rVs"></div>
+    <div class="stats" id="rStats"><div><b id="rHits">0</b>hits</div><div><b id="rAcc">0%</b>aim</div><div><b id="rStreak">0</b>best streak</div><div><b id="rSecrets">0/8</b>gags found</div></div>
     <div id="saveBox"><div class="initials"><label for="ini">Your initials</label><input id="ini" maxlength="3" autocomplete="off" spellcheck="false"><button class="post" id="save">Post score</button></div></div>
     <div class="pnote" id="saveNote"></div>
     <div class="btns">
@@ -111,6 +134,9 @@ input{font:inherit;font-family:Rye,serif;font-size:28px;width:5.2ch;text-align:c
 </div></div>
 <div id="rot">Turn your phone sideways for the full booth ↻</div>
 
+<script src="lib/supabase.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="net.js"></script>
 <script>
 {
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -225,11 +251,16 @@ const LANTS = [{x: 120, y: 312, n: 'blantern', booth: 1}, {x: 700, y: 362, n: 'l
 const MOON = {x: 1431, y: 330, r: 178};
 const BELL = {x: 800, y: 452}, BUZZ = {x: 165, y: 500}, OUT = {x: 172, y: GROUND}, CACT = {x: 1758, y: GROUND};
 const NDUCK = 7, DSP = 300;
-let state = 'load', T = 0, left = ROUND, score = 0, shots = 0, hits = 0, streak = 0, bestStreak = 0, gags = new Set();
+let state = 'load', T = 0, left = ROUND, gags = new Set();
+const PCOL = ['#ffb21c', '#2fd4d0'];
+const PL = [0, 1].map(i => ({i, id: null, phone: false, last: 0, x: 960, y: 540, tx: 960, ty: 540, score: 0, shots: 0, hits: 0, streak: 0, best: 0, posted: false}));
+let P = PL[0];
+const active = () => PL.filter(p => p.phone);
+const two = () => active().length > 1;
 let E, fx, banners, boost, pointer = {x: 960, y: 540, show: false}, flash = 0, lastTick = 0, shake = 0;
 
 function reset() {
-  T = 0; left = ROUND; score = 0; shots = 0; hits = 0; streak = 0; bestStreak = 0; gags = new Set();
+  T = 0; left = ROUND; gags = new Set(); for (const p of PL) Object.assign(p, {score: 0, shots: 0, hits: 0, streak: 0, best: 0, posted: false});
   fx = []; banners = []; boost = {stampede: 0, double: 0}; shake = 0;
   E = {
     ducks: Array.from({length: NDUCK}, (_, i) => ({x: -100 + i * DSP, down: 0, gold: Math.random() < .08})),
@@ -244,12 +275,12 @@ function reset() {
   };
 }
 
-function mult() { return (1 + Math.min(3, Math.floor(streak / 5))) * (boost.double > 0 ? 2 : 1); }
+function mult(p = P) { return (1 + Math.min(3, Math.floor(p.streak / 5))) * (boost.double > 0 ? 2 : 1); }
 function addScore(base, x, y, label) {
-  const m = mult(), pts = base > 0 ? base * m : base; score = Math.max(0, score + pts);
-  fx.push({k: 'txt', x, y, t: 0, s: (pts > 0 ? '+' + pts : String(pts)) + (label ? ' ' + label : ''), c: pts < 0 ? '#ff6a5a' : (m > 1 ? '#ffd23f' : '#fff6dc')});
+  const m = mult(), pts = base > 0 ? base * m : base; P.score = Math.max(0, P.score + pts); toPhone(P, (pts > 0 ? '+' + pts : String(pts)) + (label ? ' ' + label : ''), pts < 0);
+  fx.push({k: 'txt', x, y, t: 0, s: (pts > 0 ? '+' + pts : String(pts)) + (label ? ' ' + label : ''), c: pts < 0 ? '#ff6a5a' : two() ? PCOL[P.i] : (m > 1 ? '#ffd23f' : '#fff6dc')});
 }
-function good(base, x, y, label) { hits++; streak++; bestStreak = Math.max(bestStreak, streak); addScore(base, x, y, label); if (streak % 5 === 0 && streak <= 15) banner('Streak x' + (1 + streak / 5) + '!', '#ffd23f'); }
+function good(base, x, y, label) { P.hits++; P.streak++; P.best = Math.max(P.best, P.streak); addScore(base, x, y, label); if (P.streak % 5 === 0 && P.streak <= 15) banner((two() ? 'P' + (P.i + 1) + ' streak x' : 'Streak x') + (1 + P.streak / 5) + '!', two() ? PCOL[P.i] : '#ffd23f'); }
 function banner(s, c = '#fff6dc', big) { banners.push({s, c, t: 0, big}); }
 function burst(x, y, col = '#ffd23f', n = 10, sp = 300) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (.4 + Math.random()); fx.push({k: 'p', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, t: 0, life: .5 + Math.random() * .45, c: col, sz: 4 + Math.random() * 6}); } }
 function feathers(x, y) { for (let i = 0; i < 9; i++) fx.push({k: 'f', x, y, vx: (Math.random() - .5) * 260, vy: -120 - Math.random() * 160, t: 0, life: 1.4, r: Math.random() * 6, c: Math.random() < .5 ? '#6b3a1e' : '#e8d6b0'}); }
@@ -260,9 +291,9 @@ function gag(n) { gags.add(n); }
 function popY(p) { return BOARD + (1 - p.h) * 170; }
 function popName(p) { return p.kind + (p.st === 'hit' ? '_h' : '_n'); }
 function duckName(d) { return d.down > 0 ? 'duck_h' : 'duck_n'; }
-function shoot(px, py) {
+function shoot(px, py, who = PL[0]) {
   if (state !== 'play') return;
-  shots++; SFX.pop(); flash = .05;
+  P = who; P.shots++; SFX.pop(); flash = .05;
   fx.push({k: 'pop', x: px, y: py, t: 0});
   const tests = [
     // booth-mounted lanterns sit on top of the booth art
@@ -298,7 +329,7 @@ function shoot(px, py) {
       for (const p of E.pops) { if (p.st === 'down' || p.st === 'hit') continue; const y = popY(p);
         if (hitSpr(popName(p), p.x, y, null, px, py)) {
           p.st = 'hit'; p.t = 0;
-          if (p.kind === 'cat') { SFX.hiss(); streak = 0; hits++; shake = .2; addScore(-50, p.x, y - 260, 'Not the sheriff’s cat!'); }
+          if (p.kind === 'cat') { SFX.hiss(); P.streak = 0; P.hits++; shake = .2; addScore(-50, p.x, y - 260, 'Not the sheriff’s cat!'); }
           else if (p.kind === 'piano') { SFX.piano(); notes(p.x + 40, y - 150); good(60, p.x, y - 230, 'Encore!'); gag('piano'); }
           else { SFX.bandit(); good(50, p.x, y - 230, 'Gotcha!'); }
           return 1; } } return 0; },
@@ -313,7 +344,7 @@ function shoot(px, py) {
       return 1; }
   ];
   for (const t of tests) { const r = t(); if (r === 1) return; if (r === 'block') break; }
-  streak = 0; fx.push({k: 'dust', x: px, y: py, t: 0}); SFX.thunk();
+  P.streak = 0; fx.push({k: 'dust', x: px, y: py, t: 0}); SFX.thunk();
 }
 function lantern(l) {
   l.sw = 6; if (!l.on) { l.on = true; SFX.light(); good(20, l.x, l.y - 150);
@@ -429,17 +460,28 @@ function drawFx() {
   if (banners.length) { const bn = banners[0]; const k = bn.t / 1.8; const sc = k < .1 ? .6 + k * 4 : 1; ctx.save(); ctx.globalAlpha = k > .8 ? (1 - k) * 5 : 1; ctx.translate(960, 470); ctx.scale(sc, sc); txt(bn.s, 0, 0, bn.big ? 88 : 70, bn.c, 'center', 12); ctx.restore(); }
 }
 function hud() {
-  if (state !== 'play' && state !== 'over') return;
-  const sx = 175, sy = 98; draw('scoresign', sx, sy);
-  txt(String(score), sx + 109, sy + 117, 48, '#fff6dc', 'center', 7);
-  const m = mult(); if (m > 1) txt('x' + m, sx + 214, sy + 30, 44, '#ffd23f', 'center', 7);
-  const wx = 1690, wy = 195; draw('watch', wx, wy, {r: left <= 10 ? Math.sin(T * 30) * .06 : 0});
+  if (state !== 'play' && state !== 'over' && state !== 'results') return;
+  const ps = two() ? PL : [PL[0]];
+  ps.forEach((p, k) => {
+    const sx = k ? 1525 : 175, sy = 98; draw('scoresign', sx, sy);
+    txt(String(p.score), sx + 109, sy + 117, 48, '#fff6dc', 'center', 7);
+    if (two()) { ctx.fillStyle = PCOL[p.i]; ctx.strokeStyle = '#2a1206'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx + 12, sy + 44, 27, 0, 7); ctx.fill(); ctx.stroke(); txt('P' + (p.i + 1), sx + 12, sy + 47, 24, '#2a1206', 'center', 0); }
+    const m = mult(p); if (m > 1) txt('x' + m, sx + 214, sy + 30, 44, '#ffd23f', 'center', 7);
+  });
+  const wx = two() ? 1420 : 1690, wy = 195; draw('watch', wx, wy, {r: left <= 10 && state === 'play' ? Math.sin(T * 30) * .06 : 0});
   txt(String(Math.ceil(left)), wx, wy + 16, 60, left <= 10 ? '#d52a1a' : '#2a1206', 'center', 10, '#fff3d6');
 }
 function crosshair() {
-  if (state !== 'play' || !pointer.show) return;
-  const {x, y} = aim.on && aim.live ? aim : pointer;
-  draw('reticle', x, y, {a: .95});
+  if (state !== 'play') return;
+  const now = performance.now();
+  for (const p of PL) {
+    if (!p.phone || now - p.last > 8000) continue;
+    ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = '#2a1206'; ctx.beginPath(); ctx.arc(p.x, p.y, 46, 0, 7); ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = PCOL[p.i]; ctx.beginPath(); ctx.arc(p.x, p.y, 46, 0, 7); ctx.stroke(); ctx.restore();
+    draw('reticle', p.x, p.y, {a: .95});
+    if (two()) txt(String(p.i + 1), p.x + 46, p.y - 44, 30, PCOL[p.i], 'center', 6);
+  }
+  if (pointer.show) { const {x, y} = aim.on && aim.live ? aim : pointer; draw('reticle', x, y, {a: .95}); }
 }
 
 /* ---------- loop ---------- */
@@ -447,6 +489,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   update(dt); music(dt);
+  for (const p of PL) { const k = Math.min(1, dt * 18); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; }
   for (const f of fx) { f.t += dt; if (f.k === 'p' || f.k === 'f' || f.k === 'note') { if (f.k === 'p') f.vy += 700 * dt; if (f.k === 'f') { f.vy += 160 * dt; f.vx *= .98; } f.x += f.vx * dt; f.y += f.vy * dt; } }
   fx = fx.filter(f => f.t < (f.life || (f.k === 'txt' ? 1.1 : .45)));
   if (banners.length) { banners[0].t += dt; if (banners[0].t > 1.8) banners.shift(); }
@@ -456,20 +499,21 @@ function frame(now) {
 function fit() { const r = cv.getBoundingClientRect(); const d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(Math.min(2560, Math.max(320, r.width * d))); cv.height = Math.round(cv.width * 9 / 16); }
 window.addEventListener('resize', fit);
 
-/* ---------- input ---------- */
+/* ---------- input on this screen (mouse, touch, or this device's own tilt) ---------- */
 function toLogical(e) { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); audio(); const p = toLogical(e); pointer.x = p.x; pointer.y = p.y; pointer.show = true;
   if (aim.on && aim.live) shoot(aim.x, aim.y); else shoot(p.x, p.y); });
 cv.addEventListener('pointermove', e => { const p = toLogical(e); pointer.x = p.x; pointer.y = p.y; if (e.pointerType === 'mouse') pointer.show = true; });
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') pointer.show = false; });
+document.addEventListener('pointerdown', () => { audio(); soundHint(); }, true);
+document.addEventListener('keydown', () => { audio(); soundHint(); }, true);
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
-/* light-gun aiming: tilt the phone to move the sight */
 const aim = {on: false, live: false, x: 960, y: 540, b0: null, g0: null};
 function onTilt(e) {
   if (e.beta == null) return; aim.live = true; pointer.show = true;
   const ang = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
-  let yaw, pitch; // map device tilt to screen axes for the current orientation
+  let yaw, pitch;
   if (ang === 90) { yaw = e.beta; pitch = -e.gamma; } else if (ang === -90 || ang === 270) { yaw = -e.beta; pitch = e.gamma; } else { yaw = e.gamma; pitch = e.beta; }
   if (aim.b0 == null) { aim.b0 = pitch; aim.g0 = yaw; }
   let dy = pitch - aim.b0; if (dy > 90) dy -= 180; if (dy < -90) dy += 180;
@@ -486,24 +530,43 @@ $('aimBtn').addEventListener('click', async () => {
 });
 
 /* ---------- screens ---------- */
+let winId = null;
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
-function start() { audio(); reset(); state = 'play'; aim.b0 = null; lastTick = 99; $('hud').classList.remove('hide'); show(null); SFX.start(); banner('Draw!', '#fff6dc', 1); }
+function start() {
+  if (state !== 'title' && state !== 'results') return;
+  audio(); reset(); state = 'play'; aim.b0 = null; lastTick = 99; winId = null;
+  $('hud').classList.remove('hide'); show(null); SFX.start(); banner('Draw!', '#fff6dc', 1); sendState();
+}
 function endRound() {
-  state = 'over'; SFX.buzz(); banner("Time's up!", '#ffd23f', 1); $('hud').classList.add('hide');
+  state = 'over'; SFX.buzz(); banner("Time's up!", '#ffd23f', 1); $('hud').classList.add('hide'); sendState();
   setTimeout(() => {
-    $('rScore').textContent = score; $('rHits').textContent = hits; $('rAcc').textContent = (shots ? Math.round(hits / shots * 100) : 0) + '%';
-    $('rStreak').textContent = bestStreak; $('rSecrets').textContent = gags.size + '/8';
-    const n = score >= 1600 ? 3 : score >= 850 ? 2 : score >= 300 ? 1 : 0;
+    state = 'results';
+    const ps = active().length ? active() : [PL[0]];
+    const top = ps.reduce((a, b) => b.score > a.score ? b : a);
+    const n = top.score >= 1600 ? 3 : top.score >= 850 ? 2 : top.score >= 300 ? 1 : 0;
     $('rStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}">★</span>`).join('');
-    $('rTitle').textContent = ['Keep practicin’, partner!', 'Nice shootin’!', 'Sharpshooter!', 'Legend of the West!'][n];
-    $('saveBox').classList.toggle('hide', score <= 0); $('saveNote').textContent = '';
+    if (ps.length > 1) {
+      const tie = ps[0].score === ps[1].score; winId = tie ? null : top.id;
+      $('rTitle').textContent = tie ? 'It’s a tie, partners!' : 'Player ' + (top.i + 1) + ' wins!';
+      $('rScore').textContent = ps.map(p => p.score).join(' – ');
+      $('rVs').innerHTML = ps.map(p => `<div style="color:${p.i ? '#0a7f7c' : '#b3140c'}"><b>P${p.i + 1}</b>${p.hits} hits · ${p.shots ? Math.round(p.hits / p.shots * 100) : 0}% aim</div>`).join('');
+      $('rStats').innerHTML = `<div><b>${Math.max(...ps.map(p => p.best))}</b>best streak</div><div><b>${gags.size}/8</b>gags found</div>`;
+    } else {
+      const p = ps[0];
+      $('rTitle').textContent = ['Keep practicin’, partner!', 'Nice shootin’!', 'Sharpshooter!', 'Legend of the West!'][n];
+      $('rScore').textContent = p.score; $('rVs').innerHTML = '';
+      $('rStats').innerHTML = `<div><b>${p.hits}</b>hits</div><div><b>${p.shots ? Math.round(p.hits / p.shots * 100) : 0}%</b>aim</div><div><b>${p.best}</b>best streak</div><div><b>${gags.size}/8</b>gags found</div>`;
+    }
+    const phones = active().length > 0;
+    $('saveBox').classList.toggle('hide', phones || PL[0].score <= 0);
+    $('saveNote').textContent = phones && ps.some(p => p.score > 0) ? 'Type your initials on your phone to post your score.' : '';
     try { $('ini').value = localStorage.getItem('tg_ini') || ''; } catch (e) {}
-    show('results');
+    show('results'); sendState();
   }, 1600);
 }
 $('play').onclick = start; $('again').onclick = start; $('bPlay').onclick = start;
 $('toBoard').onclick = () => { renderBoard(); show('boardScreen'); }; $('toBoard2').onclick = $('toBoard').onclick;
-$('bBack').onclick = () => show(state === 'over' ? 'results' : 'title');
+$('bBack').onclick = () => show(state === 'results' ? 'results' : 'title');
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
 $('quit').onclick = () => { if (state === 'play') T = ROUND; };
 $('ini').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); });
@@ -525,21 +588,22 @@ function renderBoard() {
     const a = tr.insertCell(); a.className = 'k'; a.textContent = (i + 1) + '.';
     const n = tr.insertCell(); n.className = 'n'; n.textContent = String(e.n || '???').slice(0, 3);
     const s = tr.insertCell(); s.className = 'r'; s.textContent = Number(e.s).toLocaleString(); });
-  $('bNote').textContent = live ? 'Best scores from everyone who plays this booth' : 'Best scores on this device';
+  $('bNote').textContent = live ? 'Best scores from everyone who plays this booth' : 'Best scores on this TV';
 }
-$('save').onclick = async () => {
-  const n = ($('ini').value || '???').slice(0, 3); try { localStorage.setItem('tg_ini', n); } catch (e) {}
-  const entry = {n, s: score, t: Date.now()}; lastId = entry.t;
-  $('save').disabled = true; $('saveNote').textContent = 'Posting…';
-  let ok = false;
+async function saveScore(n, s) {
+  const entry = {n: String(n || '???').toUpperCase().replace(/[^A-Z0-9?]/g, '').slice(0, 3) || '???', s, t: Date.now()}; lastId = entry.t;
   if (db && me && live) {
     try { const cur = (docs[me] && docs[me].entries) || [];
       const next = [...cur, entry].sort((a, b) => b.s - a.s).slice(0, 10);
-      await db.doc('scores/' + me).set({uid: me, entries: next}); docs[me] = {uid: me, entries: next}; ok = true;
-      $('saveNote').textContent = 'Posted to Top Scores!'; } catch (e) {}
+      await db.doc('scores/' + me).set({uid: me, entries: next}); docs[me] = {uid: me, entries: next}; return 'Posted to Top Scores!'; } catch (e) {}
   }
-  if (!ok) { const l = [...localList(), entry].sort((a, b) => b.s - a.s).slice(0, 10); try { localStorage.setItem('tg_scores', JSON.stringify(l)); } catch (e) {}
-    $('saveNote').textContent = live ? 'Couldn’t reach the shared board, so it’s saved on this device.' : 'Saved on this device.'; }
+  const l = [...localList(), entry].sort((a, b) => b.s - a.s).slice(0, 10); try { localStorage.setItem('tg_scores', JSON.stringify(l)); } catch (e) {}
+  return live ? 'Couldn’t reach the shared board, so it’s saved here.' : 'Saved to this booth’s Top Scores.';
+}
+$('save').onclick = async () => {
+  const n = ($('ini').value || '???').slice(0, 3); try { localStorage.setItem('tg_ini', n); } catch (e) {}
+  $('save').disabled = true; $('saveNote').textContent = 'Posting…';
+  $('saveNote').textContent = await saveScore(n, PL[0].score); PL[0].posted = true;
   $('saveBox').classList.add('hide'); $('save').disabled = false;
   setTimeout(() => { renderBoard(); show('boardScreen'); }, 700);
 };
@@ -555,9 +619,74 @@ $('save').onclick = async () => {
   } catch (e) {}
 })();
 
+/* ---------- phone light guns (TV mode) ---------- */
+let room = null, link = null;
+const inClaude = !!(window.claude && window.claude.use) || !window.TGNet;
+function soundHint() { const el = $('netSt'); if (el && AC && AC.state === 'running' && el.dataset.snd) { delete el.dataset.snd; updateSlots(); } }
+function drawQR(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), c = $('qr'), g = c.getContext('2d'), m = 2, sz = c.width / (n + m * 2);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a1206';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(Math.floor((k + m) * sz), Math.floor((r + m) * sz), Math.ceil(sz), Math.ceil(sz));
+  } catch (e) {}
+}
+function updateSlots(st) {
+  PL.forEach(p => { const el = $('slot' + p.i); el.classList.toggle('on', p.phone); el.textContent = 'P' + (p.i + 1) + (p.phone ? ' ready!' : ' open'); });
+  $('phonehint').classList.toggle('hide', !active().length);
+  const el = $('netSt');
+  if (st) el.dataset.st = st;
+  const s = el.dataset.st;
+  el.textContent = s === 'live' ? (AC && AC.state === 'running' ? 'Ready for players' : 'Ready! Click the TV screen once to turn on sound.') : s === 'connecting' ? 'Connecting…' : 'Can’t reach the link right now. Retrying…';
+  if (s === 'live' && !(AC && AC.state === 'running')) el.dataset.snd = 1;
+}
+function toPhone(p, s, bad) { if (link && p.phone) link.send({t: 'fx', id: p.id, s, bad: !!bad}); }
+function sendState() {
+  if (!link) return;
+  link.send({t: 'state', s: state, left: +left.toFixed(1), win: winId,
+    pl: PL.filter(p => p.phone).map(p => ({id: p.id, p: p.i, score: p.score})),
+    ask: state === 'results' ? PL.filter(p => p.phone && !p.posted && p.score > 0).map(p => p.id) : []});
+}
+function clamp1(v) { v = +v; return isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; }
+async function onNet(m) {
+  if (!m || typeof m.id !== 'string' || m.t === 'state' || m.t === 'slot' || m.t === 'fx') return;
+  const now = performance.now();
+  let p = PL.find(q => q.phone && q.id === m.id);
+  if (m.t === 'hello') {
+    if (!p) p = PL.find(q => !q.phone);
+    if (!p) { link.send({t: 'slot', id: m.id, p: -1}); return; }
+    if (p.id !== m.id) { p.id = m.id; p.score = 0; p.shots = 0; p.hits = 0; p.streak = 0; p.best = 0; p.posted = true; p.tx = p.x = 960; p.ty = p.y = 540; }
+    p.phone = true; p.last = now; link.send({t: 'slot', id: m.id, p: p.i}); updateSlots(); sendState(); SFX.light();
+    return;
+  }
+  if (!p) return;
+  p.last = now;
+  if (m.t === 'aim' || m.t === 'fire') { p.tx = 960 + clamp1(m.x) * 960; p.ty = 540 + clamp1(m.y) * 540; }
+  if (m.t === 'fire') { p.x = p.tx; p.y = p.ty; audio(); shoot(p.tx, p.ty, p); }
+  else if (m.t === 'start') start();
+  else if (m.t === 'ini' && state === 'results' && !p.posted && p.score > 0) {
+    p.posted = true; const msg = await saveScore(m.n, p.score); toPhone(p, 'Score posted!'); $('saveNote').textContent = msg;
+    sendState(); renderBoard(); show('boardScreen');
+    setTimeout(() => { if (state === 'results' && $('boardScreen').classList.contains('on') && PL.some(q => q.phone && !q.posted && q.score > 0)) show('results'); }, 4000);
+  }
+}
+if (!inClaude) {
+  try { room = sessionStorage.getItem('tg_room'); } catch (e) {}
+  room = TGNet.cleanCode(room); if (room.length !== 4) { room = TGNet.newCode(); try { sessionStorage.setItem('tg_room', room); } catch (e) {} }
+  const gunURL = new URL('gun.html?r=' + room + (TGNet.isLocal() ? '&local' : ''), location.href).href;
+  $('roomCode').textContent = room; $('gunUrl').textContent = new URL('gun.html', location.href).href.replace(/^https?:\/\//, '');
+  drawQR(gunURL);
+  link = TGNet.open(room, onNet, st => { updateSlots(st); if (st === 'live') sendState(); });
+  setInterval(() => { const now = performance.now(); let ch = false;
+    for (const p of PL) if (p.phone && now - p.last > 20000) { p.phone = false; ch = true; }
+    if (ch) updateSlots(); sendState(); }, 500);
+} else {
+  document.querySelector('.joincard').style.display = 'none';
+}
+
 /* ---------- boot ---------- */
 reset(); fit(); requestAnimationFrame(frame);
 load().then(() => { $('load').remove(); state = 'title'; show('title'); }).catch(() => { $('load').textContent = 'The booth didn’t load. Try reloading.'; });
+
 }
 </script>
 </body>
