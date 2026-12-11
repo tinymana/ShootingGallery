@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light Gun Kit test range</title>
+<meta name="claude:search" content="A test range for the Tiny Mana Light Gun Kit: up to four phones join a TV by QR code and shoot pop-up targets, with a hold-to-cover button and flick-down reload like a classic arcade rail shooter. A starter template for light gun games.">
+<style>
+/* VOICE: arcade test range, plain and readable from the couch
+   IDEA: a police firing range at night: lanes of pop-up targets under floodlights
+   PICTURE: the range itself fills the screen; the join card sits beside the title
+   COLOUR and TYPE: night blue, sodium orange, white targets; heavy condensed sans
+   LAYOUT: full-screen canvas; one card overlay when not playing */
+:root{--bg:#0d1420;--ink:#f2f5ff;--acc:#ffa62b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#wrap{position:fixed;inset:0;display:grid;place-items:center}
+#box{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;container-type:size}
+canvas{width:100%;height:100%;display:block;background:var(--bg)}
+#card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4cqw;background:rgba(5,8,14,.72)}
+#card.hide{display:none}
+.panel{background:#18212f;border:3px solid #2d3a50;border-radius:16px;padding:2.4cqw;text-align:center;display:grid;gap:1.2cqh;justify-items:center}
+h1{margin:0;font:900 5cqw/1 system-ui,sans-serif;letter-spacing:-.02em;color:var(--acc)}
+p{margin:0;font-size:1.7cqw;max-width:40ch;color:#c9d3e8}
+#qr{width:17cqw;height:17cqw;background:#fff;border-radius:10px}
+#code{font:900 5cqw/1 system-ui,sans-serif;letter-spacing:.2em}
+#slots{display:flex;gap:.8cqw}
+#slots span{font-weight:800;font-size:1.4cqw;padding:.3cqw 1cqw;border-radius:99px;border:2px dashed #3a4660;color:#6f7d99}
+#slots span.on{border-style:solid;color:#0b0f18;background:var(--c)}
+#url{font-size:1.2cqw;color:#8a97b2;overflow-wrap:anywhere}
+button{font:800 2cqw system-ui,sans-serif;padding:1cqw 3cqw;min-height:44px;border:0;border-radius:12px;background:var(--acc);color:#1a1000;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+<div id="wrap"><div id="box">
+  <canvas id="cv" width="1920" height="1080" aria-label="Test range"></canvas>
+  <div id="card">
+    <div class="panel">
+      <h1 id="title">Light Gun Test Range</h1>
+      <p id="sub">Scan the code with your phone to grab a gun. Pop targets, hold <b>COVER</b> to dodge and refill, and flick your phone down to reload.</p>
+      <button id="startHere">Start (or press Start on a phone)</button>
+    </div>
+    <div class="panel">
+      <canvas id="qr" width="240" height="240" aria-label="QR code to join"></canvas>
+      <div id="code">····</div>
+      <div id="url"></div>
+      <div id="slots"></div>
+    </div>
+  </div>
+</div></div>
+<script src="lightgun.js"></script>
+<script>
+{
+const cv = document.getElementById('cv'), g = cv.getContext('2d'), W = 1920, H = 1080, ROUND = 45, AMMO = 6;
+const $ = id => document.getElementById(id);
+let phase = 'title', t = 0, left = ROUND, targets = [], fx = [], spawn = 0;
+
+const gun = LightGun.host({
+  maxPlayers: 4, title: 'Test Range',
+  buttons: [{id: 'cover', label: 'COVER', hold: true}],
+  reload: true,
+  theme: {accent: '#ffa62b', bg1: '#1b2638', bg2: '#0b111b'},
+  onJoin: p => { p.data.ammo = AMMO; p.data.score = 0; slots(); },
+  onLeave: () => slots(),
+  onStart: () => start(),
+  onReload: p => { if (p.data.ammo < AMMO) { p.data.ammo = AMMO; gun.feedback(p, 'Reloaded!'); } },
+  onButton: (p, b, down) => { if (b === 'cover') p.data.cover = down; if (down) p.data.ammo = AMMO; },
+  onFire: p => {
+    if (phase !== 'play') return;
+    if (p.data.cover) return gun.feedback(p, 'You’re in cover!', {bad: 1});
+    if (!p.data.ammo) return gun.feedback(p, 'RELOAD!', {bad: 1});
+    p.data.ammo--;
+    const {x, y} = gun.screen(p, W, H);
+    fx.push({x, y, t: 0, c: p.color});
+    const hit = targets.find(o => !o.dead && Math.hypot(o.x - x, o.y - o.h * 120 - y) < 70 * o.h + 10);
+    if (hit) { hit.dead = .01; p.data.score += hit.bad ? -50 : 100; gun.feedback(p, hit.bad ? '-50 Civilian!' : '+100', {bad: hit.bad}); }
+    gun.setState({scores: scores()});
+  },
+  onText: (p, kind, v) => { p.data.name = v; }
+});
+$('code').textContent = gun.room; $('url').textContent = gun.joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+gun.drawQR($('qr'), {dark: '#0b111b'});
+function scores() { const s = {}; for (const p of gun.players) s[p.index] = p.data.score || 0; return s; }
+function slots() { $('slots').innerHTML = gun.players.map(p => `<span class="${p.connected ? 'on' : ''}" style="--c:${p.color}">P${p.number}${p.connected ? ' ✓' : ''}</span>`).join(''); }
+slots();
+$('startHere').onclick = () => start();
+
+function start() {
+  if (phase === 'play') return;
+  phase = 'play'; t = 0; left = ROUND; targets = []; fx = []; spawn = 0;
+  for (const p of gun.players) { p.data.score = 0; p.data.ammo = AMMO; }
+  $('card').classList.add('hide'); gun.setState({phase: 'play', timeLeft: left, scores: scores(), message: null});
+}
+function end() {
+  phase = 'results'; const act = gun.active(); const best = act.reduce((a, b) => (b.data.score > (a ? a.data.score : -1e9) ? b : a), null);
+  $('title').textContent = best ? 'P' + best.number + ' wins with ' + best.data.score + '!' : 'Round over';
+  $('card').classList.remove('hide'); gun.setState({phase: 'results', timeLeft: 0, scores: scores(), winner: best ? best.index : null});
+}
+
+const LANES = [600, 760, 920];
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; gun.tick(dt);
+  if (phase === 'play') {
+    t += dt; left = Math.max(0, ROUND - t); if (left <= 0) end();
+    if ((spawn -= dt) <= 0) { spawn = .6 + Math.random() * .7; const lane = Math.floor(Math.random() * 3);
+      targets.push({x: 160 + Math.random() * 1600, y: LANES[lane], s: .7 + lane * .25, h: 0, life: 1.6 + Math.random(), bad: Math.random() < .18, dead: 0}); }
+    for (const o of targets) { o.life -= dt; o.h = o.dead ? Math.max(0, o.h - dt * 5) : Math.min(o.s, o.h + dt * 5 * o.s); if (o.life <= 0 && !o.dead) o.dead = .01; }
+    targets = targets.filter(o => !(o.dead && o.h <= 0));
+    if (Math.floor(t * 2) !== Math.floor((t - dt) * 2)) gun.setState({timeLeft: left});
+  }
+  draw(); requestAnimationFrame(frame);
+}
+function draw() {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b111b'); sky.addColorStop(.55, '#1b2638'); sky.addColorStop(1, '#2a2418');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (const [i, y] of LANES.entries()) { g.fillStyle = ['#3a3426', '#463e2c', '#524731'][i]; g.fillRect(0, y, W, 26 + i * 8); }
+  for (let i = 0; i < 4; i++) { const x = 240 + i * 480, gr = g.createRadialGradient(x, 60, 0, x, 60, 520); gr.addColorStop(0, 'rgba(255,170,60,.22)'); gr.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gr; g.fillRect(x - 520, 0, 1040, 900); }
+  for (const o of [...targets].sort((a, b) => a.y - b.y)) {
+    const k = o.h, cx = o.x, base = o.y;
+    if (k <= 0) continue;
+    g.save(); g.translate(cx, base); g.scale(1, 1);
+    g.fillStyle = o.bad ? '#7fd3ff' : '#f2f5ff'; g.strokeStyle = '#0b111b'; g.lineWidth = 6;
+    g.beginPath(); g.ellipse(0, -k * 170, 52 * k, 52 * k, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(-70 * k, -k * 120, 140 * k, 120 * k, 18 * k); g.fill(); g.stroke();
+    if (!o.bad) { g.strokeStyle = '#e0281a'; g.lineWidth = 8 * k; for (const r of [44, 24]) { g.beginPath(); g.arc(0, -k * 120, r * k, 0, 7); g.stroke(); } }
+    else { g.fillStyle = '#0b111b'; g.font = `900 ${34 * k}px system-ui`; g.textAlign = 'center'; g.fillText('DON’T', 0, -k * 70); }
+    g.restore();
+  }
+  for (const f of fx) { f.t += 1 / 60; if (f.t > .3) continue; g.strokeStyle = f.c; g.globalAlpha = 1 - f.t / .3; g.lineWidth = 6; g.beginPath(); g.arc(f.x, f.y, 20 + f.t * 160, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  fx = fx.filter(f => f.t <= .3);
+  g.font = '900 54px system-ui'; g.textBaseline = 'top';
+  gun.active().forEach((p, i) => {
+    g.fillStyle = p.color; g.textAlign = 'left'; g.fillText(`P${p.number} ${p.data.score || 0}`, 40 + i * 420, 30);
+    for (let a = 0; a < AMMO; a++) { g.fillStyle = a < p.data.ammo ? p.color : '#2d3a50'; g.fillRect(44 + i * 420 + a * 30, 100, 20, 44); }
+    if (p.data.cover) { g.fillStyle = p.color; g.font = '900 34px system-ui'; g.fillText('IN COVER', 40 + i * 420, 156); g.font = '900 54px system-ui'; }
+    else if (!p.data.ammo && phase === 'play') { g.fillStyle = '#ff5a4a'; g.font = '900 34px system-ui'; g.fillText('RELOAD!', 40 + i * 420, 156); g.font = '900 54px system-ui'; }
+    if (phase === 'play' && !p.data.cover) { const {x, y} = gun.screen(p, W, H); g.strokeStyle = '#000'; g.lineWidth = 10; ring(x, y); g.strokeStyle = p.color; g.lineWidth = 5; ring(x, y); }
+  });
+  if (phase === 'play') { g.textAlign = 'right'; g.fillStyle = '#f2f5ff'; g.fillText(Math.ceil(left), W - 40, 30); }
+}
+function ring(x, y) { g.beginPath(); g.arc(x, y, 38, 0, 7); g.moveTo(x - 60, y); g.lineTo(x - 18, y); g.moveTo(x + 18, y); g.lineTo(x + 60, y); g.moveTo(x, y - 60); g.lineTo(x, y - 18); g.moveTo(x, y + 18); g.lineTo(x, y + 60); g.stroke(); }
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

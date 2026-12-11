@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Light Gun</title>
+<meta name="claude:search" content="A phone light gun controller from the Tiny Mana Light Gun Kit. Join a game on the TV with a 4-letter code, point your phone at the screen to aim, press the big trigger to fire, hold cover, and flick down to reload.">
+<style>
+/* VOICE: arcade cabinet, big and obvious, works for kids
+   IDEA: the phone becomes the gun's grip: one huge trigger, game-specific buttons beneath
+   PICTURE: the trigger itself, filling the screen
+   COLOUR and TYPE: each game sends its own theme; the default is a dark arcade with the player's color
+   LAYOUT: one column; one job per screen */
+:root{--bg1:#241a2e;--bg2:#15101c;--ink:#0b080e;--paper:#f3ecff;--acc:#ffb21c;--pc:#ffb21c;--btn1:#3a2a4a;--btn2:#241a2e;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--paper);font:16px/1.4 var(--font);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{background:radial-gradient(circle at 50% 30%,var(--bg1),var(--bg2) 75%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));text-align:center}
+.scr.on{display:flex}
+h1{font-family:var(--hfont,var(--font));font-weight:800;font-size:30px;line-height:1.1;margin:0;color:var(--acc);text-shadow:0 3px 0 var(--ink);text-wrap:balance}
+p{margin:0;max-width:32ch;font-size:17px}
+.logo{max-width:min(80vw,360px);max-height:26vh;height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+button{font:inherit;font-family:var(--hfont,var(--font));font-weight:800;font-size:21px;min-height:56px;padding:10px 26px;border:3px solid var(--ink);border-radius:14px;color:var(--ink);background:var(--acc);box-shadow:0 5px 0 var(--ink);cursor:pointer}
+button.alt{background:var(--btn1);color:var(--paper)}
+button.sm{font-size:15px;min-height:44px;padding:6px 14px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+button:active,button.down{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input{font:inherit;font-family:var(--hfont,var(--font));font-weight:800;font-size:40px;width:6ch;text-align:center;letter-spacing:8px;text-transform:uppercase;padding:6px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink)}
+.err{color:#ffc2b8;min-height:1.4em;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--hfont,var(--font));font-weight:800;font-size:19px;padding:6px 14px;border-radius:30px;background:var(--ink);color:var(--pc);border:3px solid var(--pc)}
+.badge i{width:16px;height:16px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc)}
+.demo{width:min(64vw,250px);height:auto}
+</style>
+</head>
+<body>
+
+<section class="scr on" id="sJoin">
+  <img class="logo" id="logo0" alt="" hidden>
+  <h1>Grab a light gun</h1>
+  <p>Type the 4-letter code shown on the TV.</p>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="TV code">
+  <button id="joinBtn">Join</button>
+  <div class="err" id="joinErr"></div>
+</section>
+
+<section class="scr" id="sWait">
+  <h1 id="waitTitle">Connecting…</h1>
+  <p id="waitText">Make sure the game is open on the TV.</p>
+  <button class="sm alt" id="waitBack">Use a different code</button>
+</section>
+
+<section class="scr" id="sSetup">
+  <img class="logo" id="logo1" alt="" hidden>
+  <span class="badge"><i></i><span class="pname">Player 1</span></span>
+  <h1>You're in!</h1>
+  <p>Your phone is the gun. Tap below so it can feel where you're pointing.</p>
+  <button id="enable">Turn on aiming</button>
+  <div class="err" id="setupErr"></div>
+</section>
+
+<section class="scr" id="sCenter">
+  <span class="badge"><i></i><span class="pname">Player 1</span></span>
+  <svg class="demo" viewBox="0 0 200 200" aria-hidden="true"><rect x="20" y="26" width="160" height="96" rx="8" fill="#0b080e" stroke="currentColor" stroke-width="4" style="color:var(--pc)"/>
+    <circle cx="100" cy="74" r="14" fill="none" stroke="var(--pc)" stroke-width="4"/><path d="M100 54v40M80 74h40" stroke="var(--pc)" stroke-width="4"/>
+    <rect x="82" y="138" width="36" height="56" rx="7" fill="#f3ecff" stroke="#0b080e" stroke-width="4" transform="rotate(-8 100 166)"/>
+    <path d="M100 136 L100 98" stroke="#fff" stroke-width="3" stroke-dasharray="5 5"/></svg>
+  <h1>Aim at the middle</h1>
+  <p>Hold your phone like a gun with the top pointing at the <b>middle of the TV</b>, then tap Center.</p>
+  <button id="centerBtn">Center</button>
+</section>
+
+<section class="scr" id="sGun" style="justify-content:space-between">
+  <style>
+    #sGun{padding-top:calc(10px + env(safe-area-inset-top))}
+    .top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .stat{font-family:var(--hfont,var(--font));font-weight:800;font-size:26px;text-shadow:0 2px 0 var(--ink);min-width:3ch}
+    .stat small{display:block;font-size:11px;color:var(--acc);letter-spacing:1px}
+    #trigger{position:relative;width:min(74vw,46vh,340px);aspect-ratio:1;border-radius:50%;border:6px solid var(--ink);background:radial-gradient(circle at 38% 30%,#ff8a6c,#e0281a 45%,#8c0f08 80%);box-shadow:0 12px 0 var(--ink),inset 0 -10px 30px rgba(0,0,0,.35),0 0 0 12px var(--pc),0 0 0 16px var(--ink);display:grid;place-items:center;font-family:var(--hfont,var(--font));font-weight:800;font-size:30px;color:#fff;text-shadow:0 3px 0 var(--ink);cursor:pointer;flex:none}
+    #trigger.down{transform:translateY(8px) scale(.97);box-shadow:0 4px 0 var(--ink),inset 0 -10px 30px rgba(0,0,0,.45),0 0 0 12px var(--pc),0 0 0 16px var(--ink)}
+    #extra{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+    #extra button{flex:1 1 40%;min-height:72px;font-size:22px}
+    .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+    .sens{font-size:14px}
+    #fb{position:absolute;left:0;right:0;top:22%;font-family:var(--hfont,var(--font));font-weight:800;font-size:34px;color:var(--acc);text-shadow:0 3px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s}
+    #fb.show{opacity:1}
+    #pad{display:none;width:100%;flex:1;max-height:36vh;border:3px dashed rgba(255,255,255,.5);border-radius:16px;place-items:center;font-size:15px}
+    .touchpad #pad{display:grid}.touchpad #trigger{width:min(44vw,26vh,200px);font-size:22px}
+    #overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:color-mix(in srgb,var(--bg2) 94%,transparent);z-index:3}
+    #overlay.on{display:flex}
+    #startBtn.img{background:none;border:0;box-shadow:none;padding:0;width:min(80vw,360px)}
+    #startBtn.img img{width:100%;height:auto;display:block}
+  </style>
+  <div class="top">
+    <span class="badge"><i></i><span class="pname">P1</span></span>
+    <div class="stat" aria-live="polite"><small>SCORE</small><span id="gScore">0</span></div>
+    <div class="stat"><small>TIME</small><span id="gTime">–</span></div>
+  </div>
+  <div id="pad">Touchpad: slide here to aim</div>
+  <div id="fb"></div>
+  <div id="trigger" role="button" aria-label="Fire">FIRE</div>
+  <div id="extra"></div>
+  <div class="tools">
+    <button class="sm alt" id="recenter">Re-center</button>
+    <button class="sm alt" id="sDown" aria-label="Less sensitive">−</button><span class="sens">Aim speed <b id="sVal">5</b></span><button class="sm alt" id="sUp" aria-label="More sensitive">+</button>
+  </div>
+  <div id="overlay">
+    <h1 id="oTitle">Ready?</h1>
+    <p id="oText">Press Start to begin on the TV.</p>
+    <button id="startBtn">Start</button>
+    <div id="askBox" style="display:none;flex-direction:column;align-items:center;gap:10px">
+      <p id="askLabel">Your initials for the high scores:</p>
+      <input id="askIn" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your answer">
+      <button id="askBtn">Send</button>
+    </div>
+  </div>
+</section>
+
+<script src="lightgun.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const LG = window.LightGun;
+const params = new URLSearchParams(location.search);
+let id = null; try { id = sessionStorage.getItem('lg_gun_id'); } catch (e) {}
+if (!id) { id = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('lg_gun_id', id); } catch (e) {} }
+let room = LG.cleanCode(params.get('r')), link = null, slot = -1, live = false, helloT = null, cfg = null;
+let tv = {s: 'title', left: null, score: 0, ask: null, win: null, msg: null};
+let aimOn = false, touchpad = false, a0 = null, b0 = null, curA = 0, curB = 0, ax = 0, ay = 0, ry = 0, lastSend = 0, lastX = 9, lastY = 9;
+let lastB = null, lastBt = 0, reloadT = 0, below = false;
+let sens = 5; try { sens = +localStorage.getItem('lg_sens') || 5; } catch (e) {}
+$('sVal').textContent = sens;
+
+function show(sid) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === sid); }
+function send(m) { if (link) link.send({...m, id}); }
+
+/* ---- theme sent by the game ---- */
+function applyTheme(c) {
+  const t = c.theme || {}, r = document.documentElement.style;
+  const set = (k, v) => { if (typeof v === 'string' && /^[#a-z0-9(),.%\s-]+$/i.test(v)) r.setProperty(k, v); };
+  set('--bg1', t.bg1); set('--bg2', t.bg2); set('--acc', t.accent); set('--paper', t.text); set('--btn1', t.button);
+  set('--pc', c.color);
+  if (t.font && /^(https?:|\.|\/|[a-z0-9_-]+\/)/i.test(t.font)) {
+    try { const f = new FontFace('GameFont', `url(${new URL(t.font, location.href).href})`); f.load().then(ff => { document.fonts.add(ff); r.setProperty('--hfont', 'GameFont'); }).catch(() => {}); } catch (e) {}
+  }
+  for (const k of ['logo0', 'logo1']) { const im = $(k); if (t.logo) { im.src = new URL(t.logo, location.href).href; im.hidden = false; } }
+  if (c.title) document.title = 'Light Gun · ' + c.title;
+  document.querySelectorAll('.pname').forEach(el => el.textContent = (el.closest('.top') ? 'P' : 'Player ') + c.number);
+  const ex = $('extra'); ex.textContent = '';
+  for (const b of (c.buttons || []).slice(0, 4)) {
+    const el = document.createElement('button'); el.className = 'alt'; el.textContent = String(b.label || b.id).slice(0, 14);
+    const down = e => { e.preventDefault(); el.classList.add('down'); send({t: 'btn', b: String(b.id), down: true}); buzz(15); };
+    const up = () => { if (!el.classList.contains('down')) return; el.classList.remove('down'); if (b.hold) send({t: 'btn', b: String(b.id), down: false}); };
+    el.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, up));
+    ex.appendChild(el);
+  }
+}
+
+/* ---- join ---- */
+async function join(code) {
+  room = LG.cleanCode(code);
+  if (room.length !== 4) { $('joinErr').textContent = 'The code is 4 letters, like DUCK.'; return; }
+  history.replaceState(null, '', '?r=' + room + (LG.isLocal() ? '&local' : ''));
+  show('sWait'); $('waitTitle').textContent = 'Connecting…'; $('waitText').textContent = 'Room ' + room + '. Make sure the game is open on the TV.';
+  if (link) link.close();
+  link = await LG._open(room, onMsg, st => { live = st === 'live'; if (live) hello(); });
+  clearInterval(helloT); helloT = setInterval(() => { if (slot < 0 && live) hello(); }, 1500);
+  setTimeout(() => { if (slot < 0) $('waitText').textContent = 'Still looking for room ' + room + '. Check the code on the TV, and that the game page is open there.'; }, 6000);
+}
+function hello() { send({t: 'hello', v: LG.version}); }
+$('joinBtn').onclick = () => join($('code').value);
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') join($('code').value); });
+$('code').addEventListener('input', e => { e.target.value = LG.cleanCode(e.target.value); $('joinErr').textContent = ''; });
+$('waitBack').onclick = () => { if (link) link.close(); link = null; slot = -1; show('sJoin'); $('code').value = ''; $('code').focus(); };
+
+function onMsg(m) {
+  if (!m || !m.t || (m.id && m.id !== id && m.t !== 'state')) return;
+  if (m.t === 'slot') {
+    if (m.p < 0) { show('sWait'); $('waitTitle').textContent = 'All the guns are taken'; $('waitText').textContent = 'Wait for a spot to open, then you’ll join automatically.'; return; }
+    const first = slot < 0; slot = m.p;
+    if (m.cfg) { cfg = m.cfg; applyTheme(cfg); }
+    if (first) show(aimOn || touchpad ? 'sGun' : 'sSetup');
+    syncOverlay();
+  } else if (m.t === 'state') {
+    const me = (m.pl || []).find(p => p.id === id);
+    const ask = (m.ask || []).find(a => a.id === id) || null;
+    tv = {s: m.s, left: m.left, score: me ? me.score : 0, ask, win: m.win, msg: m.msg};
+    if (slot >= 0 && !me) { slot = -1; hello(); }
+    $('gScore').textContent = tv.score; $('gTime').textContent = tv.left == null ? '–' : Math.ceil(tv.left);
+    syncOverlay();
+  } else if (m.t === 'fx') feedback(m.s, m.bad);
+}
+
+/* ---- motion aiming: top edge of the phone is the barrel ---- */
+function onTilt(e) {
+  if (e.alpha == null || e.beta == null) return;
+  aimOn = true; curA = e.alpha; curB = e.beta;
+  const now = performance.now();
+  if (lastB != null && cfg && cfg.reload && now - lastBt < 120) {           // quick downward flick = reload
+    const v = (curB - lastB) / ((now - lastBt) / 1000);
+    if (v < -320) reload();
+  }
+  lastB = curB; lastBt = now;
+  if (a0 == null) return;
+  const span = 26 - sens * 2.2; // degrees from the middle to the edge of the TV
+  let dA = a0 - curA; if (dA > 180) dA -= 360; if (dA < -180) dA += 360;
+  const nx = dA / span, ny = -(curB - b0) / (span * .5625);
+  ry = ny;
+  if (cfg && cfg.reload) { if (ny > 1.35 && !below) { below = true; reload(); } else if (ny < 1.0) below = false; } // point below the TV = reload
+  ax += (Math.max(-1, Math.min(1, nx)) - ax) * .55; ay += (Math.max(-1, Math.min(1, ny)) - ay) * .55;
+  pushAim();
+}
+function pushAim(force) {
+  const now = performance.now();
+  if (!force && now - lastSend < 40) return;
+  if (!force && Math.abs(ax - lastX) < .002 && Math.abs(ay - lastY) < .002 && now - lastSend < 1000) return;
+  lastSend = now; lastX = ax; lastY = ay;
+  send({t: 'aim', x: +ax.toFixed(4), y: +ay.toFixed(4)});
+}
+setInterval(() => { if (slot >= 0) pushAim(true); }, 1000);
+function reload() { const now = performance.now(); if (now - reloadT < 450) return; reloadT = now; send({t: 'reload'}); buzz([10, 40, 10]); tone(300, .05, 'square'); setTimeout(() => tone(500, .05, 'square'), 90); }
+
+$('enable').onclick = async () => {
+  audio(); wake();
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw new Error('denied'); } } catch (e) {
+    $('setupErr').textContent = 'Motion access was turned off, so you’ll aim with a touchpad instead. To use pointing, close the browser and open the link again.'; }
+  window.addEventListener('deviceorientation', onTilt);
+  setTimeout(() => {
+    if (!aimOn) { touchpad = true; document.body.classList.add('touchpad'); show('sGun'); syncOverlay(); }
+    else show('sCenter');
+  }, 900);
+};
+$('centerBtn').onclick = () => { a0 = curA; b0 = curB; ax = 0; ay = 0; pushAim(true); show('sGun'); syncOverlay(); tone(880, .08); };
+$('recenter').onclick = () => { if (touchpad) { ax = 0; ay = 0; pushAim(true); } else show('sCenter'); };
+function setSens(v) { sens = Math.max(1, Math.min(9, v)); $('sVal').textContent = sens; try { localStorage.setItem('lg_sens', sens); } catch (e) {} }
+$('sDown').onclick = () => setSens(sens - 1); $('sUp').onclick = () => setSens(sens + 1);
+
+let padLast = null;
+$('pad').addEventListener('pointerdown', e => { padLast = {x: e.clientX, y: e.clientY}; $('pad').setPointerCapture(e.pointerId); });
+$('pad').addEventListener('pointermove', e => { if (!padLast) return; const k = .0016 * (sens + 2);
+  ax = Math.max(-1, Math.min(1, ax + (e.clientX - padLast.x) * k)); ay = Math.max(-1, Math.min(1, ay + (e.clientY - padLast.y) * k * 1.6)); padLast = {x: e.clientX, y: e.clientY}; pushAim(); });
+$('pad').addEventListener('pointerup', () => padLast = null);
+
+/* ---- trigger ---- */
+const trig = $('trigger');
+trig.addEventListener('pointerdown', e => { e.preventDefault(); trig.classList.add('down'); fire(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => trig.addEventListener(ev, () => trig.classList.remove('down')));
+function fire() { audio(); send({t: 'fire', x: +ax.toFixed(4), y: +ay.toFixed(4)}); buzz(25); tone(160, .06, 'triangle'); noise(.05); }
+let fbT = null;
+function feedback(s, bad) { const el = $('fb'); el.textContent = s; el.style.color = bad ? '#ff8a7a' : 'var(--acc)'; el.classList.add('show');
+  clearTimeout(fbT); fbT = setTimeout(() => el.classList.remove('show'), 700); buzz(bad ? [60, 40, 60] : [15, 30, 40]); }
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+
+/* ---- start / again / prompts ---- */
+function syncOverlay() {
+  if (slot < 0 || !$('sGun').classList.contains('on')) return;
+  const o = $('overlay'), playing = tv.s === 'play';
+  o.classList.toggle('on', !playing); if (playing) return;
+  const over = tv.s === 'results';
+  $('oTitle').textContent = tv.msg || (over ? (tv.win === id ? 'You win! ' : 'Round over! ') + tv.score + ' points' : 'Ready?');
+  $('oText').textContent = over ? 'Press Again for another round.' : 'Press Start to begin on the TV.';
+  const t = (cfg && cfg.theme) || {}, img = over ? t.againImage : t.startImage, b = $('startBtn');
+  if (img) { b.className = 'img'; b.innerHTML = ''; const im = new Image(); im.src = new URL(img, location.href).href; im.alt = ''; b.appendChild(im); b.setAttribute('aria-label', over ? 'Again' : 'Start'); }
+  else { b.className = ''; b.textContent = over ? 'Again' : 'Start'; }
+  const a = tv.ask, box = $('askBox');
+  box.style.display = a ? 'flex' : 'none';
+  if (a) { const max = Math.max(1, Math.min(20, +a.max || 3)); $('askIn').maxLength = max; $('askIn').style.width = Math.max(6, max + 2) + 'ch';
+    $('askLabel').textContent = a.label || (a.kind === 'initials' ? 'Your initials for the high scores:' : 'Type your answer:'); }
+}
+$('startBtn').onclick = () => { audio(); send({t: 'start'}); tone(660, .1); };
+$('askIn').addEventListener('input', e => { if (tv.ask && tv.ask.kind === 'initials') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); });
+$('askBtn').onclick = () => { const v = $('askIn').value; if (tv.ask && tv.ask.kind === 'initials') { try { localStorage.setItem('lg_ini', v); } catch (e) {} }
+  send({t: 'text', kind: tv.ask ? tv.ask.kind : 'text', v}); $('askBox').style.display = 'none'; };
+try { $('askIn').value = localStorage.getItem('lg_ini') || ''; } catch (e) {}
+
+/* ---- small sounds + keep the screen awake ---- */
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function tone(f, d, type = 'sine') { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .5, t + d); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); }
+function noise(d) { if (!AC) return; const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = .25; s.buffer = b; s.connect(g).connect(AC.destination); s.start(); }
+let lock = null;
+async function wake() { try { if ('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && aimOn) wake(); if (!document.hidden && room && link) hello(); });
+window.addEventListener('pagehide', () => { if (slot >= 0) send({t: 'bye'}); });
+
+if (room.length === 4) join(room); else setTimeout(() => $('code').focus(), 100);
+}
+</script>
+</body>
+</html>

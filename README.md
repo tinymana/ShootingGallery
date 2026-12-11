@@ -6,7 +6,7 @@ A kid-friendly Old West carnival shooting gallery from Tiny Mana Studios. Your p
 
 ## Play on the TV (phone light guns)
 1. On the TV, or a laptop plugged into the TV, open **https://tinymana.github.io/ShootingGallery/**. Click the TV screen once so sound can play.
-2. On your phone, scan the QR code on the TV (or open https://tinymana.github.io/ShootingGallery/gun.html and type the 4-letter code).
+2. On your phone, scan the QR code on the TV (or open https://tinymana.github.io/ShootingGallery/kit/gun.html and type the 4-letter code).
 3. Tap **Turn on aiming** (on iPhone, tap Allow for motion access), point the top of your phone at the middle of the TV and tap **Center**.
 4. Press **Play** on your phone. Point to aim and press the big **FIRE** button. A second phone can join as Player 2.
 5. When the round ends, type your initials on your phone to post your score to the TV's Top Scores.
@@ -24,10 +24,9 @@ Open the game page on a phone, tablet or computer and tap the targets directly. 
 
 ## Files
 - `index.html`: the game screen (canvas, synthesized sound, no build step)
-- `gun.html`: the phone light gun
-- `net.js`: the TV-to-phone link (Supabase Realtime broadcast on the tiny-mana-jams project, one channel per room code). Add `?local` to both URLs to test two tabs on one computer without the internet.
-- `lib/`: supabase-js 2.119.2 and qrcode-generator 2.0.4 (MIT), bundled so the game needs no CDN
+- `kit/`: the **Tiny Mana Light Gun Kit**, a reusable phone light-gun controller for any TV game. See [kit/README.md](kit/README.md) and the [test range demo](https://tinymana.github.io/ShootingGallery/kit/demo.html).
+- `gun.html`: forwards old links to `kit/gun.html`
 - `art/`: hand-painted art pack, converted to web-sized WebP/JPEG, plus `sprites.json` (size and anchor for each sprite)
 - `fonts/Rye-Regular.ttf`: the Rye typeface (SIL Open Font License)
 
-Top Scores are kept on the TV's browser.
+Top Scores are kept on the TV's browser. Add `?local` to the URL to test the TV and phone guns as tabs in one browser.

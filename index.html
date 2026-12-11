@@ -134,9 +134,7 @@ input{font:inherit;font-family:Rye,serif;font-size:28px;width:5.2ch;text-align:c
 </div></div>
 <div id="rot">Turn your phone sideways for the full booth ↻</div>
 
-<script src="lib/supabase.js"></script>
-<script src="lib/qrcode.js"></script>
-<script src="net.js"></script>
+<script src="kit/lightgun.js"></script>
 <script>
 {
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -475,7 +473,7 @@ function crosshair() {
   if (state !== 'play') return;
   const now = performance.now();
   for (const p of PL) {
-    if (!p.phone || now - p.last > 8000) continue;
+    if (!p.phone) continue;
     ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = '#2a1206'; ctx.beginPath(); ctx.arc(p.x, p.y, 46, 0, 7); ctx.stroke();
     ctx.lineWidth = 4; ctx.strokeStyle = PCOL[p.i]; ctx.beginPath(); ctx.arc(p.x, p.y, 46, 0, 7); ctx.stroke(); ctx.restore();
     draw('reticle', p.x, p.y, {a: .95});
@@ -489,7 +487,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   update(dt); music(dt);
-  for (const p of PL) { const k = Math.min(1, dt * 18); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; }
+  if (gun) { gun.tick(dt); for (const p of PL) { const s = gun.screen(gun.players[p.i], W, H); p.x = s.x; p.y = s.y; } }
   for (const f of fx) { f.t += dt; if (f.k === 'p' || f.k === 'f' || f.k === 'note') { if (f.k === 'p') f.vy += 700 * dt; if (f.k === 'f') { f.vy += 160 * dt; f.vx *= .98; } f.x += f.vx * dt; f.y += f.vy * dt; } }
   fx = fx.filter(f => f.t < (f.life || (f.k === 'txt' ? 1.1 : .45)));
   if (banners.length) { banners[0].t += dt; if (banners[0].t > 1.8) banners.shift(); }
@@ -546,7 +544,7 @@ function endRound() {
     const n = top.score >= 1600 ? 3 : top.score >= 850 ? 2 : top.score >= 300 ? 1 : 0;
     $('rStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}">★</span>`).join('');
     if (ps.length > 1) {
-      const tie = ps[0].score === ps[1].score; winId = tie ? null : top.id;
+      const tie = ps[0].score === ps[1].score; winId = tie ? null : top.i;
       $('rTitle').textContent = tie ? 'It’s a tie, partners!' : 'Player ' + (top.i + 1) + ' wins!';
       $('rScore').textContent = ps.map(p => p.score).join(' – ');
       $('rVs').innerHTML = ps.map(p => `<div style="color:${p.i ? '#0a7f7c' : '#b3140c'}"><b>P${p.i + 1}</b>${p.hits} hits · ${p.shots ? Math.round(p.hits / p.shots * 100) : 0}% aim</div>`).join('');
@@ -619,66 +617,47 @@ $('save').onclick = async () => {
   } catch (e) {}
 })();
 
-/* ---------- phone light guns (TV mode) ---------- */
-let room = null, link = null;
-const inClaude = !!(window.claude && window.claude.use) || !window.TGNet;
+/* ---------- phone light guns (TV mode), via the Tiny Mana Light Gun Kit ---------- */
+const inClaude = !!(window.claude && window.claude.use) || !window.LightGun;
+let gun = null;
 function soundHint() { const el = $('netSt'); if (el && AC && AC.state === 'running' && el.dataset.snd) { delete el.dataset.snd; updateSlots(); } }
-function drawQR(text) {
-  try { const q = qrcode(0, 'M'); q.addData(text); q.make();
-    const n = q.getModuleCount(), c = $('qr'), g = c.getContext('2d'), m = 2, sz = c.width / (n + m * 2);
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a1206';
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(Math.floor((k + m) * sz), Math.floor((r + m) * sz), Math.ceil(sz), Math.ceil(sz));
-  } catch (e) {}
-}
 function updateSlots(st) {
   PL.forEach(p => { const el = $('slot' + p.i); el.classList.toggle('on', p.phone); el.textContent = 'P' + (p.i + 1) + (p.phone ? ' ready!' : ' open'); });
   $('phonehint').classList.toggle('hide', !active().length);
-  const el = $('netSt');
-  if (st) el.dataset.st = st;
+  const el = $('netSt'); if (st) el.dataset.st = st;
   const s = el.dataset.st;
-  el.textContent = s === 'live' ? (AC && AC.state === 'running' ? 'Ready for players' : 'Ready! Click the TV screen once to turn on sound.') : s === 'connecting' ? 'Connecting…' : 'Can’t reach the link right now. Retrying…';
+  el.textContent = s === 'live' ? (AC && AC.state === 'running' ? 'Ready for players' : 'Ready! Click the TV screen once to turn on sound.') : s === 'connecting' ? 'Connecting…' : 'Can\u2019t reach the link right now. Retrying…';
   if (s === 'live' && !(AC && AC.state === 'running')) el.dataset.snd = 1;
 }
-function toPhone(p, s, bad) { if (link && p.phone) link.send({t: 'fx', id: p.id, s, bad: !!bad}); }
+function toPhone(p, s, bad) { if (gun && p.phone) gun.feedback(gun.players[p.i], s, {bad}); }
 function sendState() {
-  if (!link) return;
-  link.send({t: 'state', s: state, left: +left.toFixed(1), win: winId,
-    pl: PL.filter(p => p.phone).map(p => ({id: p.id, p: p.i, score: p.score})),
-    ask: state === 'results' ? PL.filter(p => p.phone && !p.posted && p.score > 0).map(p => p.id) : []});
-}
-function clamp1(v) { v = +v; return isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0; }
-async function onNet(m) {
-  if (!m || typeof m.id !== 'string' || m.t === 'state' || m.t === 'slot' || m.t === 'fx') return;
-  const now = performance.now();
-  let p = PL.find(q => q.phone && q.id === m.id);
-  if (m.t === 'hello') {
-    if (!p) p = PL.find(q => !q.phone);
-    if (!p) { link.send({t: 'slot', id: m.id, p: -1}); return; }
-    if (p.id !== m.id) { p.id = m.id; p.score = 0; p.shots = 0; p.hits = 0; p.streak = 0; p.best = 0; p.posted = true; p.tx = p.x = 960; p.ty = p.y = 540; }
-    p.phone = true; p.last = now; link.send({t: 'slot', id: m.id, p: p.i}); updateSlots(); sendState(); SFX.light();
-    return;
-  }
-  if (!p) return;
-  p.last = now;
-  if (m.t === 'aim' || m.t === 'fire') { p.tx = 960 + clamp1(m.x) * 960; p.ty = 540 + clamp1(m.y) * 540; }
-  if (m.t === 'fire') { p.x = p.tx; p.y = p.ty; audio(); shoot(p.tx, p.ty, p); }
-  else if (m.t === 'start') start();
-  else if (m.t === 'ini' && state === 'results' && !p.posted && p.score > 0) {
-    p.posted = true; const msg = await saveScore(m.n, p.score); toPhone(p, 'Score posted!'); $('saveNote').textContent = msg;
-    sendState(); renderBoard(); show('boardScreen');
-    setTimeout(() => { if (state === 'results' && $('boardScreen').classList.contains('on') && PL.some(q => q.phone && !q.posted && q.score > 0)) show('results'); }, 4000);
-  }
+  if (!gun) return;
+  gun.setState({phase: state === 'results' ? 'results' : (state === 'play' || state === 'over') ? 'play' : 'title',
+    timeLeft: left, scores: {0: PL[0].score, 1: PL[1].score}, winner: winId});
+  for (const p of PL) gun.ask(gun.players[p.i], state === 'results' && p.phone && !p.posted && p.score > 0 ? 'initials' : null);
 }
 if (!inClaude) {
-  try { room = sessionStorage.getItem('tg_room'); } catch (e) {}
-  room = TGNet.cleanCode(room); if (room.length !== 4) { room = TGNet.newCode(); try { sessionStorage.setItem('tg_room', room); } catch (e) {} }
-  const gunURL = new URL('gun.html?r=' + room + (TGNet.isLocal() ? '&local' : ''), location.href).href;
-  $('roomCode').textContent = room; $('gunUrl').textContent = new URL('gun.html', location.href).href.replace(/^https?:\/\//, '');
-  drawQR(gunURL);
-  link = TGNet.open(room, onNet, st => { updateSlots(st); if (st === 'live') sendState(); });
-  setInterval(() => { const now = performance.now(); let ch = false;
-    for (const p of PL) if (p.phone && now - p.last > 20000) { p.phone = false; ch = true; }
-    if (ch) updateSlots(); sendState(); }, 500);
+  const abs = f => new URL(f, location.href).href;
+  gun = LightGun.host({
+    maxPlayers: 2, title: 'Tumbleweed Gulch',
+    theme: {accent: '#ffb21c', bg1: '#a3301a', bg2: '#4a0f06', button: '#0d8c8f', text: '#f6e6c2',
+      font: abs('fonts/Rye-Regular.ttf'), logo: abs('art/title_logo.webp'), startImage: abs('art/button_play.webp'), againImage: abs('art/button_again.webp')},
+    onStatus: st => { updateSlots(st); if (st === 'live') sendState(); },
+    onJoin: kp => { const p = PL[kp.index]; p.phone = true; p.id = kp.id; p.score = 0; p.shots = 0; p.hits = 0; p.streak = 0; p.best = 0; p.posted = true; updateSlots(); sendState(); SFX.light(); },
+    onLeave: kp => { PL[kp.index].phone = false; updateSlots(); },
+    onFire: kp => { const p = PL[kp.index], s = gun.screen(kp, W, H); p.x = s.x; p.y = s.y; audio(); shoot(s.x, s.y, p); },
+    onStart: () => start(),
+    onText: async (kp, kind, v) => {
+      const p = PL[kp.index];
+      if (kind !== 'initials' || state !== 'results' || p.posted || p.score <= 0) return;
+      p.posted = true; const msg = await saveScore(v, p.score); toPhone(p, 'Score posted!'); $('saveNote').textContent = msg;
+      sendState(); renderBoard(); show('boardScreen');
+      setTimeout(() => { if (state === 'results' && $('boardScreen').classList.contains('on') && PL.some(q => q.phone && !q.posted && q.score > 0)) show('results'); }, 4000);
+    }
+  });
+  $('roomCode').textContent = gun.room; $('gunUrl').textContent = gun.joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+  gun.drawQR($('qr'), {dark: '#2a1206'});
+  setInterval(sendState, 500);
 } else {
   document.querySelector('.joincard').style.display = 'none';
 }
